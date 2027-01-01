@@ -689,6 +689,11 @@ $('copyCsv').onclick=async()=>{const T={exp:'Витрата',inc:'Дохід',fx
 $('backup').onclick=async()=>{
  const data=JSON.stringify({app:'moi-vytraty',v:1,saved:new Date().toISOString(),S,E});
  const name='vytraty-'+ymd(new Date())+'.json';
+ if(window.claude){
+  const dl=await window.claude.use('downloads').catch(()=>null);
+  if(dl){try{await dl.save({filename:name,data});toast('Копію збережено: '+name)}catch(e){toast('Копію не збережено')}return}
+  try{await navigator.clipboard.writeText(data);toast('Копію скопійовано як текст')}catch(_){toast('Не вдалося зберегти копію')}return;
+ }
  try{
   const f=new File([data],name,{type:'application/json'});
   if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:name});return}
