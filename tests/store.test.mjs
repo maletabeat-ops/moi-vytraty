@@ -63,3 +63,19 @@ test('saveLocal reports a full storage instead of pretending', () => {
   assert.equal(saveLocal(defaultSettings(), [rec('a')], ls), true);
   assert.equal(loadLocal(ls).E.length, 1);
 });
+
+test('loadLocal keeps good records and reports damage instead of throwing', async () => {
+  const { loadLocal } = await import('../js/store.js');
+  const mem = d => ({ getItem: k => d[k] ?? null });
+  const good = { id: 'a', type: 'exp', v: 100, cur: 'UAH', cat: 'food', date: '2027-01-01', s: 2 };
+  let r = loadLocal(mem({ vyt_e: JSON.stringify([good, null, { id: 'b', type: 'exp', v: 1, cur: 'UAH', cat: 'food', date: 'bad' }]) }));
+  assert.equal(r.E.length, 1); assert.equal(r.damaged, true);
+  r = loadLocal(mem({ vyt_e: '[{"id":' }));
+  assert.equal(r.E.length, 0); assert.equal(r.damaged, true); assert.equal(r.rawE, '[{"id":');
+  r = loadLocal(mem({ vyt_s: '{oops', vyt_e: JSON.stringify([good]) }));
+  assert.equal(r.E.length, 1); assert.equal(r.damaged, true);
+  r = loadLocal(mem({ vyt_e: JSON.stringify([good]) }));
+  assert.equal(r.damaged, false);
+  r = loadLocal({ getItem() { throw new Error('blocked'); } });
+  assert.ok(r.error);
+});

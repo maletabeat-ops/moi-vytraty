@@ -1,7 +1,7 @@
 // State, persistence and backup logic. The pure parts are covered by tests/store.test.mjs.
 import { SCHEMA, migrateRecord, validateRecord, pad, nextMonth, isValidDate, daysIn } from './money.js';
 
-export const K_SETTINGS = 'vyt_s', K_RECORDS = 'vyt_e', K_BACKUP = 'vyt_lastbk';
+export const K_SETTINGS = 'vyt_s', K_RECORDS = 'vyt_e', K_BACKUP = 'vyt_lastbk', K_RESCUE = 'vyt_rescue';
 
 const cat = (id, name, emo, color) => ({ id, name, emo, color });
 export const DEF_CATS = [
@@ -145,14 +145,26 @@ const structuredCloneSafe = o => JSON.parse(JSON.stringify(o));
 
 // ---------- localStorage (browser only) ----------
 
+/**
+ * Read saved data. Never throws. Anything that cannot be read is reported, not dropped:
+ * error = storage itself is unavailable; damaged = true when settings, the record list or
+ * single records could not be read (rawS/rawE then hold the original text to keep aside).
+ */
 export function loadLocal(ls = globalThis.localStorage) {
-  let S = defaultSettings(), E = [], error = null;
+  let S = defaultSettings(), E = [], rawS = null, rawE = null, damaged = false;
+  try { rawS = ls.getItem(K_SETTINGS); rawE = ls.getItem(K_RECORDS); }
+  catch (error) { return { S, E, error, damaged }; }
+  try { S = migrateSettings(JSON.parse(rawS || 'null')); } catch { damaged = true; }
   try {
-    S = migrateSettings(JSON.parse(ls.getItem(K_SETTINGS) || 'null'));
-    const raw = JSON.parse(ls.getItem(K_RECORDS) || '[]');
-    E = (Array.isArray(raw) ? raw : []).map(migrateRecord).filter(x => !validateRecord(x));
-  } catch (e) { error = e; }
-  return { S, E, error };
+    const raw = JSON.parse(rawE || '[]');
+    if (!Array.isArray(raw)) throw new Error('not a list');
+    for (const r of raw) {
+      let x = null;
+      try { x = migrateRecord(r); } catch { /* counted below */ }
+      if (x && !validateRecord(x)) E.push(x); else damaged = true;
+    }
+  } catch { damaged = true; }
+  return { S, E, error: null, damaged, rawS, rawE };
 }
 
 /** Save both keys. Returns true on success; false if storage is missing or full. */

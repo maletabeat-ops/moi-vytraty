@@ -52,7 +52,8 @@
  <!-- Records -->
  <section class="view" id="v-rec" data-view="rec">
   <div class="col">
-   <div class="banner" id="bkRemind" hidden><span id="bkText"></span><button class="ghost" type="button" data-act="backup">Зберегти копію</button></div>
+   <div class="banner bad" id="rescue" role="alert" hidden><span>Частину збережених даних не вдалося прочитати. Я нічого не видалила: оригінал відкладено окремо. Збережи його у файл, щоб нічого не загубити.</span><button class="ghost" type="button" id="rescueBtn">Зберегти оригінал у файл</button></div>
+ <div class="banner" id="bkRemind" hidden><span id="bkText"></span><button class="ghost" type="button" data-act="backup">Зберегти копію</button></div>
    <section class="card install" id="install" hidden>
     <h2>Постав мене на екран телефону ♥</h2>
     <div id="instText"></div>

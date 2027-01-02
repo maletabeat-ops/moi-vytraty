@@ -1,6 +1,6 @@
 // UI of «Мої витрати». Money rules live in money.js, storage in store.js.
 import { parseAmount, fmtMoney, fxRateText, plural, pad, ymd, isValidDate, monthKey, daysIn, forecast, sumByCur, orderCurs, migrateRecord, validateRecord, SCHEMA, PAY } from './money.js';
-import { loadLocal, saveLocal, migrateSettings, planRestore, applyRestore, dueRecurring, PRESET, K_SETTINGS, K_RECORDS, K_BACKUP } from './store.js';
+import { loadLocal, saveLocal, migrateSettings, planRestore, applyRestore, dueRecurring, PRESET, K_SETTINGS, K_RECORDS, K_BACKUP, K_RESCUE } from './store.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,7 +13,11 @@ const EMOJIS = ['🛒', '☕', '💅', '👗', '🏠', '🚕', '💊', '🎀', '
 const inClaude = !!window.claude;
 
 // ---------- state ----------
-let { S, E } = loadLocal();
+const boot = loadLocal();
+let { S, E } = boot;
+// Damaged data is kept aside before anything can overwrite it.
+if (boot.damaged && !read(K_RESCUE)) write(K_RESCUE, JSON.stringify({ at: new Date().toISOString(), settings: boot.rawS, records: boot.rawE }));
+let unsaved = false;           // last save failed: memory holds changes storage does not
 let sync = null;               // Claude account sync, only inside claude.ai
 let now = new Date();
 let view = { y: now.getFullYear(), m: now.getMonth() };
@@ -64,9 +68,11 @@ function monthsSpan(list) {
  * fn returns {put:[records], del:[ids], settings:true} so the account sync knows what changed.
  */
 function mutate(fn, msg, undo) {
-  if (!sync) { const f = loadLocal(); if (!f.error) { S = f.S; E = f.E; } }
+  // Pick up what other tabs saved, unless our own last save failed (then memory is newer).
+  if (!sync && !unsaved) { const f = loadLocal(); if (!f.error && !f.damaged) { S = f.S; E = f.E; } }
   const ch = fn() || {};
   const ok = saveLocal(S, E);
+  unsaved = !ok;
   $('warn').hidden = ok;
   if (sync) { ch.put?.forEach(sync.put); ch.del?.forEach(sync.del); if (ch.settings) sync.settings(S); }
   renderAll();
@@ -376,14 +382,14 @@ function itemHTML(x, sub) {
   if (x.type === 'fx') return open + '<span class="ic" style="background:var(--soft);color:var(--lil)">⇄</span><span><b>' + esc(x.note || 'Обмін валют') + '</b><small>' + esc(fxRateText(x.a, x.ac, x.b, x.bc, sym)) + '</small></span><span class="s sx">−' + esc(fm(x.a, x.ac, { exact: true })) + '<small>+' + esc(fm(x.b, x.bc, { exact: true })) + '</small></span></button>';
   if (x.type === 'adj') return open + '<span class="ic" style="background:var(--soft)">⚖️</span><span><b>Звірка залишку</b><small>' + esc(x.note || 'не йде в статистику') + '</small></span><span class="s">' + esc(fm(x.v, x.cur, { exact: true, sign: true })) + '</span></button>';
   const c = catOf(x.cat), inc = x.type === 'inc';
-  const small = sub || [x.note ? c.name : '', x.pm ? (x.pm === 'card' ? '💳 ' : '💵 ') + PAY[x.pm].toLowerCase() : '', x.rule ? 'щомісяця' : ''].filter(Boolean).join(' · ');
+  const small = sub || [x.note ? c.name : '', x.pm ? (x.pm === 'card' ? '💳 ' : '💵 ') + PAY[x.pm].toLowerCase() : '', x.rule && S.rules.some(r => r.id === x.rule) ? 'щомісяця' : ''].filter(Boolean).join(' · ');
   return open + '<span class="ic" style="background:' + esc(c.color) + '40">' + esc(c.emo) + '</span><span><b>' + esc(x.note || c.name) + '</b><small>' + esc(small) + '</small></span><span class="s' + (inc ? ' p' : '') + '">' + (inc ? '+' : '−') + esc(fm(x.v, x.cur, { exact: true })) + '</span></button>';
 }
 function matches(x, q) {
   const parts = [x.note || '', x.type === 'fx' ? 'обмін' : x.type === 'adj' ? 'звірка' : catOf(x.cat).name, x.pm ? PAY[x.pm] : ''];
   for (const v of x.type === 'fx' ? [x.a, x.b] : [x.v]) {
     const a = Math.abs(v) / 100;
-    parts.push(String(a), String(a).replace('.', ','), a.toFixed(2), a.toFixed(2).replace('.', ','));
+    parts.push(String(a), String(a).replace('.', ','), a.toFixed(2), a.toFixed(2).replace('.', ','), fmtMoney(Math.abs(v), '', { exact: true }).replace(/\s/g, ' ').trim());
   }
   return parts.join(' ').toLowerCase().includes(q);
 }
@@ -450,6 +456,7 @@ function renderBanners() {
   const last = +read(K_BACKUP) || 0, days = (Date.now() - last) / 864e5;
   const need = !sync && E.length >= 5 && (!last || days > 30);
   $('bkRemind').hidden = !need;
+  $('rescue').hidden = !read(K_RESCUE);
   if (need) $('bkText').textContent = last ? 'Остання копія була ' + Math.floor(days) + ' ' + plural(Math.floor(days), 'день', 'дні', 'днів') + ' тому. Збережи нову, щоб нічого не загубити.' : 'Ти ще жодного разу не зберігала копію. Записи живуть лише на цьому телефоні.';
 }
 function renderPage() {
@@ -565,9 +572,10 @@ $('bform').addEventListener('submit', e => {
 });
 
 // category dialog
-function openCat(id, key) {
-  const c = S[key].find(x => x.id === id); if (!c) return;
-  catEdit = { id, key };
+function openCat(id, key, fresh) {
+  const c = fresh || S[key].find(x => x.id === id); if (!c) return;
+  catEdit = { id, key, fresh: !!fresh };
+  $('cdel').hidden = $('carch').hidden = !!fresh;
   $('cT').textContent = 'Категорія ' + (key === 'icats' ? 'доходів' : 'витрат');
   $('cname').value = c.name; $('ccolor').value = c.color; $('cErr').textContent = '';
   $('cemo').innerHTML = [...new Set([c.emo, ...EMOJIS])].map(e => '<option' + (e === c.emo ? ' selected' : '') + '>' + esc(e) + '</option>').join('');
@@ -585,9 +593,9 @@ $('cform').addEventListener('submit', e => {
   if (!name) { $('cErr').textContent = 'Введи назву'; return; }
   let limit = 0;
   if ($('climit').value.trim()) { const p = parseAmount($('climit').value); if (!p.ok) { $('cErr').textContent = 'Ліміт: ' + p.error; return; } limit = p.v; }
-  const { id, key } = catEdit, emo = $('cemo').value, color = $('ccolor').value;
+  const { id, key, fresh } = catEdit, emo = $('cemo').value, color = $('ccolor').value;
   closeDlg($('dCat'));
-  mutate(() => { const c = S[key].find(x => x.id === id); if (c) { Object.assign(c, { name: name.slice(0, 30), emo, color }); if (limit) c.limit = limit; else delete c.limit; } return { settings: true }; }, 'Категорію збережено');
+  mutate(() => { if (fresh && !S[key].some(x => x.id === id)) S[key].push({ id }); const c = S[key].find(x => x.id === id); if (c) { Object.assign(c, { name: name.slice(0, 30), emo, color }); if (limit) c.limit = limit; else delete c.limit; } return { settings: true }; }, 'Категорію збережено');
 });
 $('carch').addEventListener('click', () => {
   const { id, key } = catEdit;
@@ -643,6 +651,13 @@ async function backup() {
   } catch (e) { if (e?.name !== 'AbortError') toast('Не вдалося зберегти копію', null, true); }
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-act=backup]')) backup(); });
+$('rescueBtn').addEventListener('click', async () => {
+  try {
+    await saveFile('vytraty-original-' + ymd(now) + '.json', read(K_RESCUE) || '', 'application/json');
+    const r = await ask({ title: 'Файл збережено?', text: 'Якщо файл з оригіналом збережено, попередження можна прибрати. Файл можна надіслати розробнику, щоб витягти з нього записи.', buttons: [{ id: 'yes', label: 'Так, прибрати попередження', kind: 'main' }, { id: 'no', label: 'Ще ні' }] });
+    if (r.id === 'yes') { try { localStorage.removeItem(K_RESCUE); } catch { /* ignore */ } renderBanners(); }
+  } catch (e) { if (e?.name !== 'AbortError') toast('Не вдалося зберегти файл', null, true); }
+});
 $('restoreBtn').addEventListener('click', () => $('restore').click());
 $('restore').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = '';
@@ -696,7 +711,7 @@ $('catFilt').addEventListener('click', e => { if (e.target.closest('#clearCat'))
 $('pm').addEventListener('click', e => { const b = e.target.closest('[data-pm]'); if (b) { fpm = b.dataset.pm; renderForm(); } });
 $('pays').addEventListener('click', e => { const b = e.target.closest('[data-pmf]'); if (!b) return; pmFilter = b.dataset.pmf; catFilter = null; lf = 'all'; go('rec'); $('list').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 $('top5').addEventListener('click', e => { const b = e.target.closest('.item'); if (b) openEdit(b.dataset.id); });
-for (const id of ['cats', 'incs']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; catFilter = b.dataset.cat; lf = 'all'; go('rec'); $('list').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+for (const id of ['cats', 'incs']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; catFilter = b.dataset.cat; pmFilter = null; lf = 'all'; go('rec'); $('list').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 for (const id of ['chart', 'wk']) $(id).addEventListener('click', e => {
   const g = e.target.closest('[data-cap]'); if (!g) return;
   for (const o of $(id).querySelectorAll('[aria-pressed]')) o.removeAttribute('aria-pressed');
@@ -750,10 +765,9 @@ $('addCur').addEventListener('click', () => {
 $('ctabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ctab = b.dataset.k; renderSettings(); } });
 $('clist').addEventListener('click', e => { const b = e.target.closest('[data-ce]'); if (b) openCat(b.dataset.ce, ctab); });
 $('addCat').addEventListener('click', () => {
-  const key = ctab, id = rid();
-  const L = S[key];
-  mutate(() => { S[key].push({ id, name: 'Нова категорія', emo: EMOJIS[(L.length * 7) % EMOJIS.length], color: ['#ff8fab', '#b98cff', '#7cc6b4', '#ffb347', '#6fa8ff'][L.length % 5] }); return { settings: true }; });
-  openCat(id, key); $('cname').select();
+  const key = ctab, n = S[key].length;
+  openCat(rid(), key, { name: 'Нова категорія', emo: EMOJIS[(n * 7) % EMOJIS.length], color: ['#ff8fab', '#b98cff', '#7cc6b4', '#ffb347', '#6fa8ff'][n % 5] });
+  $('cname').select();
 });
 
 // bottom navigation
@@ -789,8 +803,8 @@ function hearts(ch) {
 
 // other tabs of the same browser
 addEventListener('storage', e => {
-  if (sync || (e.key !== K_SETTINGS && e.key !== K_RECORDS)) return;
-  const f = loadLocal(); if (f.error) return;
+  if (sync || unsaved || (e.key !== K_SETTINGS && e.key !== K_RECORDS)) return;
+  const f = loadLocal(); if (f.error || f.damaged) return;
   S = f.S; E = f.E;
   if (editId && !E.some(x => x.id === editId)) closeDlg($('dEdit'));
   renderAll();
@@ -843,7 +857,8 @@ if (isMonth() === false) view.m = now.getMonth();
 showInstall();
 runRecurring();
 renderAll();
-$('warn').hidden = saveLocal(S, E);   // also writes migrated data in the new format
+if (!boot.error) { unsaved = !saveLocal(S, E); $('warn').hidden = !unsaved; }   // also writes migrated data in the new format
+else $('warn').hidden = false;
 if (!inClaude && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!inClaude) navigator.storage?.persist?.().catch(() => {});
 
