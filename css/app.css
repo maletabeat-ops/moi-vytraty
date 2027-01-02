@@ -314,3 +314,5 @@ button.rule{width:100%;border:0;border-bottom:1px solid var(--line);background:t
 
 .linkb{border:0;background:transparent;color:var(--berry);font-weight:800;font-size:14px;padding:6px 2px;margin-top:2px;text-decoration:underline;text-underline-offset:3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clist .pen{font-size:14px;opacity:.7}
+.chip.add{border-style:dashed;color:var(--berry);background:transparent}
+.chip.add i{background:var(--soft);font-style:normal;font-weight:800}

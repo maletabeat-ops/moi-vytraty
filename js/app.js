@@ -161,7 +161,8 @@ function renderForm() {
   const list = (ftype === 'inc' ? S.icats : S.cats).filter(c => !c.archived).map((c, i) => ({ c, i })).sort((a, b) => (u[b.c.id] || 0) - (u[a.c.id] || 0) || a.i - b.i).map(o => o.c);
   let sel = ftype === 'inc' ? icat : cat;
   if (!list.some(c => c.id === sel)) { sel = list[0]?.id; if (ftype === 'inc') icat = sel; else cat = sel; }
-  $('chips').innerHTML = list.map(c => '<button type="button" class="chip" data-id="' + esc(c.id) + '" aria-pressed="' + (c.id === sel) + '"><i style="background:' + esc(c.color) + '40">' + esc(c.emo) + '</i>' + esc(c.name) + '</button>').join('');
+  $('chips').innerHTML = list.map(c => '<button type="button" class="chip" data-id="' + esc(c.id) + '" aria-pressed="' + (c.id === sel) + '"><i style="background:' + esc(c.color) + '40">' + esc(c.emo) + '</i>' + esc(c.name) + '</button>').join('') +
+    '<button type="button" class="chip add" id="chipNew"><i>＋</i>Нова</button>';
   const selCat = list.find(c => c.id === sel);
   $('catRen').hidden = !selCat;
   if (selCat) $('catRen').textContent = '✏️ Перейменувати «' + selCat.name + '»';
@@ -691,7 +692,9 @@ $('cform').addEventListener('submit', e => {
   if ($('climit').value.trim()) { const p = parseAmount($('climit').value); if (!p.ok) { $('cErr').textContent = 'Ліміт: ' + p.error; return; } limit = p.v; }
   const { id, key, fresh } = catEdit, emo = $('cemo').value, color = $('ccolor').value, lcur = $('clcur').value;
   closeDlg($('dCat'));
-  mutate(() => { if (fresh && !S[key].some(x => x.id === id)) S[key].push({ id }); const c = S[key].find(x => x.id === id); if (c) { Object.assign(c, { name: name.slice(0, 30), emo, color }); if (limit && key === 'cats') { c.limit = limit; c.lcur = lcur; } else { delete c.limit; delete c.lcur; } } return { settings: true }; }, 'Категорію збережено');
+  mutate(() => { if (fresh && !S[key].some(x => x.id === id)) S[key].push({ id }); const c = S[key].find(x => x.id === id); if (c) { Object.assign(c, { name: name.slice(0, 30), emo, color }); if (limit && key === 'cats') { c.limit = limit; c.lcur = lcur; } else { delete c.limit; delete c.lcur; } } return { settings: true }; }, fresh ? 'Додано категорію «' + name.slice(0, 30) + '»' : 'Категорію збережено');
+  // made from the add form: pick it right away
+  if (fresh && $('dAdd').open) { if (key === 'icats') icat = id; else cat = id; renderForm(); }
 });
 $('carch').addEventListener('click', () => {
   const { id, key } = catEdit, c = S[key].find(x => x.id === id);
@@ -809,7 +812,7 @@ $('fCur').addEventListener('click', e => { const b = e.target.closest('button');
 $('fxAc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fxa = b.dataset.c; if (fxa === fxb) fxb = S.curs.find(c => c.code !== fxa)?.code || fxb; renderForm(); });
 $('fxBc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fxb = b.dataset.c; if (fxa === fxb) fxa = S.curs.find(c => c.code !== fxb)?.code || fxa; renderForm(); });
 $('catRen').addEventListener('click', () => { const id = ftype === 'inc' ? icat : cat; if (id) openCat(id, ftype === 'inc' ? 'icats' : 'cats'); });
-$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; if (ftype === 'inc') icat = b.dataset.id; else cat = b.dataset.id; renderForm(); });
+$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; if (b.id === 'chipNew') { newCat(ftype === 'inc' ? 'icats' : 'cats'); return; } if (ftype === 'inc') icat = b.dataset.id; else cat = b.dataset.id; renderForm(); });
 for (const id of ['fxA', 'fxB']) $(id).addEventListener('input', () => { renderFormNote(); $('fxErr').textContent = ''; $(id).setAttribute('aria-invalid', 'false'); });
 $('amount').addEventListener('input', () => setErr('amount', 'amtErr', ''));
 $('days').addEventListener('click', e => {
@@ -935,11 +938,13 @@ $('addCur').addEventListener('click', () => {
 });
 $('ctabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ctab = b.dataset.k; renderSettings(); } });
 $('clist').addEventListener('click', e => { const b = e.target.closest('[data-ce]'); if (b) openCat(b.dataset.ce, ctab); });
-$('addCat').addEventListener('click', () => {
-  const key = ctab, n = S[key].length;
+/** A new category is created only when its dialog is saved. */
+function newCat(key) {
+  const n = S[key].length;
   openCat(rid(), key, { name: 'Нова категорія', emo: EMOJIS[(n * 7) % EMOJIS.length], color: ['#ff8fab', '#b98cff', '#7cc6b4', '#ffb347', '#6fa8ff'][n % 5] });
   $('cname').select();
-});
+}
+$('addCat').addEventListener('click', () => newCat(ctab));
 
 // bottom navigation
 function go(p, fromHistory) {
