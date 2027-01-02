@@ -23,6 +23,7 @@ export function defaultSettings() {
 }
 
 const okColor = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+let bcurOf = 'UAH'; // older limits had no currency: they were in the budget currency
 function cleanCat(c, i) {
   if (!c || typeof c !== 'object') return null;
   const o = {
@@ -31,7 +32,7 @@ function cleanCat(c, i) {
     emo: String(c.emo ?? '✨').slice(0, 8) || '✨',
     color: okColor(c.color) ? c.color : '#a0a0c0'
   };
-  if (Number.isSafeInteger(c.limit) && c.limit > 0) o.limit = c.limit;
+  if (Number.isSafeInteger(c.limit) && c.limit > 0) { o.limit = c.limit; o.lcur = /^[A-Z]{3}$/.test(c.lcur) ? c.lcur : (bcurOf || 'UAH'); }
   if (c.archived) o.archived = true;
   return o;
 }
@@ -42,6 +43,7 @@ export function migrateSettings(raw) {
   if (!raw || typeof raw !== 'object') return d;
   const S = { ...d, ...raw };
   const old = raw.v !== SCHEMA;
+  bcurOf = typeof raw.bcur === 'string' ? raw.bcur : 'UAH';
   S.cats = Array.isArray(raw.cats) && raw.cats.length ? raw.cats.map(cleanCat).filter(Boolean) : d.cats;
   S.icats = Array.isArray(raw.icats) && raw.icats.length ? raw.icats.map(cleanCat).filter(Boolean) : d.icats;
   if (!S.cats.length) S.cats = d.cats;
@@ -56,6 +58,8 @@ export function migrateSettings(raw) {
   // Earlier versions converted everything into one currency; now "all currencies" is the default.
   if (old || (S.disp !== 'ALL' && !S.curs.some(c => c.code === S.disp))) S.disp = 'ALL';
   if (!S.curs.some(c => c.code === S.bcur)) { S.bcur = 'UAH'; S.budget = 0; }
+  for (const c of S.cats) if (c.lcur && !S.curs.some(x => x.code === c.lcur)) { delete c.limit; delete c.lcur; }
+  if (typeof S.lastPm !== 'object' || !S.lastPm) S.lastPm = S.lastPm === 'cash' ? { exp: 'cash' } : {};
   if (!['m', 'y'].includes(S.per)) S.per = 'm';
   S.lastCur = raw.lastCur && typeof raw.lastCur === 'object' ? { ...raw.lastCur } : {};
   S.rules = Array.isArray(raw.rules) ? raw.rules.filter(validRule) : [];
@@ -127,16 +131,29 @@ export function planRestore(text, currentRecords) {
   return { ok: true, settings, records, saved: typeof d.saved === 'string' ? d.saved : null, stats: { total: records.length, added, changed, onlyHere } };
 }
 
-/** Apply a checked plan. mode 'replace': the file replaces everything; 'merge': only add records that are missing. */
+/**
+ * Apply a checked plan. 'replace': the file replaces everything.
+ * 'merge': add missing records and recurring payments; take the budget and category limits
+ * from the file only where this device has none. Nothing already here is overwritten.
+ */
 export function applyRestore(plan, mode, S, E) {
   if (mode === 'replace') return { S: plan.settings || S, E: plan.records.slice() };
   const have = new Set(E.map(x => x.id));
   const add = plan.records.filter(x => !have.has(x.id));
   const S2 = structuredCloneSafe(S);
-  // keep categories and currencies the new records refer to
-  if (plan.settings) {
-    for (const key of ['cats', 'icats']) for (const c of plan.settings[key]) if (!S2[key].some(x => x.id === c.id) && add.some(x => x.cat === c.id)) S2[key].push({ ...c });
-    for (const c of plan.settings.curs) if (!S2.curs.some(x => x.code === c.code) && add.some(x => x.cur === c.code || x.ac === c.code || x.bc === c.code)) S2.curs.push({ ...c });
+  const F = plan.settings;
+  if (F) {
+    const rules = F.rules.filter(r => !S2.rules.some(x => x.id === r.id));
+    S2.rules.push(...rules.map(r => ({ ...r })));
+    const needCat = id => add.some(x => x.cat === id) || rules.some(r => r.cat === id);
+    const needCur = c => add.some(x => x.cur === c || x.ac === c || x.bc === c) || rules.some(r => r.cur === c) || F.cats.some(k => k.limit && k.lcur === c) || (!S2.budget && F.budget && F.bcur === c);
+    for (const c of F.curs) if (!S2.curs.some(x => x.code === c.code) && needCur(c.code)) S2.curs.push({ ...c });
+    for (const key of ['cats', 'icats']) for (const c of F[key]) {
+      const mine = S2[key].find(x => x.id === c.id);
+      if (!mine) { if (needCat(c.id) || c.limit) S2[key].push({ ...c }); }
+      else if (!mine.limit && c.limit) { mine.limit = c.limit; mine.lcur = c.lcur; }
+    }
+    if (!S2.budget && F.budget) { S2.budget = F.budget; S2.bcur = F.bcur; }
   }
   return { S: S2, E: E.concat(add) };
 }

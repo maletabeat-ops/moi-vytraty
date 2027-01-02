@@ -79,3 +79,32 @@ test('loadLocal keeps good records and reports damage instead of throwing', asyn
   r = loadLocal({ getItem() { throw new Error('blocked'); } });
   assert.ok(r.error);
 });
+
+test('merge restore brings recurring payments, budget and limits without overwriting', async () => {
+  const { planRestore, applyRestore, defaultSettings } = await import('../js/store.js');
+  const F = defaultSettings();
+  F.budget = 2000000; F.rules = [{ id: 'r1', type: 'exp', v: 100, cur: 'EUR', cat: 'home', day: 5, last: '2026-12' }];
+  F.cats[0].limit = 5000; F.cats[0].lcur = 'EUR'; F.cats[1].limit = 700; F.cats[1].lcur = 'UAH';
+  const plan = planRestore(JSON.stringify({ S: F, E: [] }), []);
+  const S = defaultSettings(); S.cats[1].limit = 100; S.cats[1].lcur = 'UAH';
+  const r = applyRestore(plan, 'merge', S, []);
+  assert.equal(r.S.rules.length, 1);
+  assert.equal(r.S.budget, 2000000);
+  assert.equal(r.S.cats[0].limit, 5000); assert.equal(r.S.cats[0].lcur, 'EUR');
+  assert.equal(r.S.cats[1].limit, 100); // mine kept
+  const again = applyRestore(plan, 'merge', r.S, []);
+  assert.equal(again.S.rules.length, 1); // no duplicates
+});
+
+test('old limits get the budget currency', async () => {
+  const { migrateSettings } = await import('../js/store.js');
+  const S = migrateSettings({ v: 2, bcur: 'EUR', curs: [{ code: 'UAH' }, { code: 'EUR' }], cats: [{ id: 'a', name: 'A', emo: 'x', color: '#aaaaaa', limit: 500 }] });
+  assert.equal(S.cats[0].lcur, 'EUR');
+});
+
+test('move between card and cash is a valid record', async () => {
+  const { validateRecord } = await import('../js/money.js');
+  const m = { id: 'm', type: 'mv', v: 500, cur: 'UAH', from: 'card', to: 'cash', date: '2027-01-01', s: 2 };
+  assert.equal(validateRecord(m), null);
+  assert.ok(validateRecord({ ...m, to: 'card' }));
+});

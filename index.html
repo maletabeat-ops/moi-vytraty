@@ -25,6 +25,7 @@
    <div class="nav">
     <div class="seg" id="pseg" role="group" aria-label="Період"><button type="button" data-p="m">Місяць</button><button type="button" data-p="y">Рік</button></div>
     <div class="month"><button type="button" id="prev" aria-label="Попередній період">‹</button><span id="pname" aria-live="polite"></span><button type="button" id="next" aria-label="Наступний період">›</button></div>
+    <button type="button" class="now" id="toNow" hidden>Сьогодні</button>
    </div>
   </div>
   <div class="hero">
@@ -32,13 +33,13 @@
     <div class="seg" id="dseg" role="group" aria-label="Яку валюту показувати"></div>
     <div class="lbl" id="tlbl" style="margin-top:14px">Витрачено за місяць</div>
     <div class="totals" id="total"></div>
+    <p class="cmp" id="plan"></p>
     <p class="cmp" id="cmp"></p>
    </div>
    <div>
     <div class="trio">
      <div class="pill"><small>Заробила</small><b id="hInc">—</b></div>
-     <div class="pill"><small id="h2L">Покупок</small><b id="h2">0</b></div>
-     <div class="pill"><small id="h3L">На день</small><b id="h3">—</b></div>
+     <div class="pill" id="hDayBox" hidden><small>Можна на день</small><b id="hDay">—</b></div>
     </div>
     <div class="budget" id="budgetBox"></div>
    </div>
@@ -50,40 +51,15 @@
  <div class="banner bad" id="warn" role="alert" hidden><span>Не вдалося зберегти на цьому пристрої: памʼять браузера недоступна або переповнена. Останні зміни можуть зникнути після перезапуску.</span><button class="ghost" type="button" data-act="backup">Зберегти копію у файл</button></div>
 
  <!-- Records -->
- <section class="view" id="v-rec" data-view="rec">
+ <section class="view one" id="v-rec" data-view="rec">
   <div class="col">
    <div class="banner bad" id="rescue" role="alert" hidden><span>Частину збережених даних не вдалося прочитати. Я нічого не видалила: оригінал відкладено окремо. Збережи його у файл, щоб нічого не загубити.</span><button class="ghost" type="button" id="rescueBtn">Зберегти оригінал у файл</button></div>
- <div class="banner" id="bkRemind" hidden><span id="bkText"></span><button class="ghost" type="button" data-act="backup">Зберегти копію</button></div>
+ <div class="banner" id="bkRemind" hidden><span id="bkText"></span><span class="bb"><button class="ghost" type="button" data-act="backup">Зберегти копію</button><button class="ghost" type="button" id="bkLater">Пізніше</button></span></div>
    <section class="card install" id="install" hidden>
     <h2>Постав мене на екран телефону ♥</h2>
     <div id="instText"></div>
     <div class="btns"><button class="btn" type="button" id="instBtn" hidden>Встановити</button><button class="ghost" type="button" id="instHide">Пізніше</button></div>
    </section>
-   <form class="card" id="form" autocomplete="off" novalidate>
-    <div class="tabs" id="tabs" role="tablist" aria-label="Тип запису"><button type="button" role="tab" data-t="exp">Витрата</button><button type="button" role="tab" data-t="inc">Дохід</button><button type="button" role="tab" data-t="fx">Обмін</button></div>
-    <div id="fMain">
-     <div class="amt"><input id="amount" inputmode="decimal" placeholder="0" aria-label="Сума" aria-describedby="amtErr" enterkeyhint="done"></div>
-     <p class="err" id="amtErr" aria-live="polite"></p>
-     <div class="cur" id="fCur" role="group" aria-label="Валюта"></div>
-     <div class="f" id="catL">Категорія</div>
-     <div class="chips" id="chips" role="group" aria-labelledby="catL"></div>
-     <div id="pmBox"><div class="f" id="pmL">Як платила</div><div class="pm" id="pm" role="group" aria-labelledby="pmL"><button type="button" data-pm="card">💳 Картка</button><button type="button" data-pm="cash">💵 Готівка</button></div></div>
-     <label class="chk"><input type="checkbox" id="repeat"> <span>Повторювати щомісяця</span></label>
-    </div>
-    <div id="fFx" hidden>
-     <div class="fxside"><div class="h">Віддала</div><div class="amt"><input id="fxA" inputmode="decimal" placeholder="100" aria-label="Скільки віддала"></div><div class="cur" id="fxAc" role="group" aria-label="Валюта, яку віддала"></div></div>
-     <div class="fxside"><div class="h">Отримала</div><div class="amt"><input id="fxB" inputmode="decimal" placeholder="4 850" aria-label="Скільки отримала"></div><div class="cur" id="fxBc" role="group" aria-label="Валюта, яку отримала"></div></div>
-     <p class="err" id="fxErr" aria-live="polite"></p>
-    </div>
-    <div class="row2">
-     <div><label class="f" for="date">Дата</label><input class="in" type="date" id="date"></div>
-     <div><label class="f" for="note">Нотатка</label><input class="in" id="note" maxlength="80"></div>
-    </div>
-    <p class="note" id="formNote"></p>
-    <button class="btn wide" id="submit" type="submit">Додати витрату ♥</button>
-   </form>
-  </div>
-  <div class="col">
    <section class="card">
     <div class="lhead"><h2>Історія</h2><input class="in" id="q" type="search" placeholder="Пошук по всіх місяцях…" aria-label="Пошук записів"></div>
     <div class="filt" id="filt" role="group" aria-label="Фільтр"><button type="button" data-f="all">Усе</button><button type="button" data-f="exp">Витрати</button><button type="button" data-f="inc">Доходи</button><button type="button" data-f="fx">Обміни</button></div>
@@ -97,6 +73,7 @@
  <section class="view" id="v-stat" data-view="stat" hidden>
   <div class="col">
    <section class="card"><h2>Куди пішли гроші</h2><div id="cats"></div></section>
+   <section class="card" id="limCard"><h2>Ліміти на місяць</h2><div id="limits"></div></section>
    <section class="card"><h2 id="chT">По днях</h2><div id="chart"></div></section>
    <section class="card"><h2>Звідки гроші</h2><div id="incs"></div></section>
   </div>
@@ -113,7 +90,8 @@
   <div class="col">
    <section class="card">
     <h2>Мої гаманці</h2>
-    <div class="wal" id="wal"></div>
+    <div id="wal"></div>
+    <div class="btns"><button class="ghost" type="button" id="mvBtn">🏧 Зняла готівку або поклала на картку</button></div>
     <p class="note" id="walN"></p>
    </section>
   </div>
@@ -121,7 +99,7 @@
    <section class="card">
     <h2>Регулярні платежі</h2>
     <div id="rules"></div>
-    <p class="note">Щоб додати, постав галочку «Повторювати щомісяця», коли записуєш витрату чи дохід. Запис зʼявлятиметься сам щомісяця в той самий день.</p>
+    <p class="note">Щоб додати, постав галочку «Повторювати щомісяця», коли записуєш витрату чи дохід. Запис зʼявлятиметься сам щомісяця в той самий день. Натисни на платіж, щоб змінити суму чи день.</p>
    </section>
   </div>
  </section>
@@ -152,7 +130,8 @@
      <button class="ghost" type="button" data-act="backup">Зберегти копію у файл</button>
      <button class="ghost" type="button" id="restoreBtn">Відновити з файлу</button>
      <input type="file" id="restore" accept=".json,application/json" hidden>
-     <button class="ghost" type="button" id="csv">Завантажити період у CSV</button>
+     <button class="ghost" type="button" id="csv">CSV за вибраний період</button>
+     <button class="ghost" type="button" id="csvAll">CSV за весь час</button>
     </div>
    </section>
    <section class="card">
@@ -172,6 +151,33 @@
  <button type="button" data-go="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Налашт.</button>
 </nav>
 
+<dialog id="dAdd" aria-labelledby="addT">
+   <form class="card" id="form" autocomplete="off" novalidate>
+  <div class="dh"><h2 id="addT">Новий запис</h2><button type="button" class="x" id="addClose" aria-label="Закрити">×</button></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Тип запису"><button type="button" role="tab" data-t="exp">Витрата</button><button type="button" role="tab" data-t="inc">Дохід</button><button type="button" role="tab" data-t="fx">Обмін</button></div>
+  <div id="fMain">
+   <div class="amt"><input id="amount" inputmode="decimal" placeholder="0" aria-label="Сума" aria-describedby="amtErr" enterkeyhint="done"></div>
+   <p class="err" id="amtErr" aria-live="polite"></p>
+   <div class="cur" id="fCur" role="group" aria-label="Валюта"></div>
+   <div class="f" id="catL">Категорія</div>
+   <div class="chips" id="chips" role="group" aria-labelledby="catL"></div>
+   <label class="chk"><input type="checkbox" id="repeat"> <span>Повторювати щомісяця</span></label>
+  </div>
+  <div id="fFx" hidden>
+   <div class="fxside"><div class="h">Віддала</div><div class="amt"><input id="fxA" inputmode="decimal" placeholder="100" aria-label="Скільки віддала"></div><div class="cur" id="fxAc" role="group" aria-label="Валюта, яку віддала"></div></div>
+   <div class="fxside"><div class="h">Отримала</div><div class="amt"><input id="fxB" inputmode="decimal" placeholder="4 850" aria-label="Скільки отримала"></div><div class="cur" id="fxBc" role="group" aria-label="Валюта, яку отримала"></div></div>
+   <p class="err" id="fxErr" aria-live="polite"></p>
+  </div>
+  <div id="pmBox"><div class="f" id="pmL">Як платила</div><div class="pm" id="pm" role="group" aria-labelledby="pmL"><button type="button" data-pm="card">💳 Картка</button><button type="button" data-pm="cash">💵 Готівка</button></div></div>
+  <div class="row2">
+   <div><label class="f" for="date">Дата</label><input class="in" type="date" id="date"></div>
+   <div><label class="f" for="note">Нотатка</label><input class="in" id="note" maxlength="80"></div>
+  </div>
+  <p class="note" id="formNote"></p>
+  <button class="btn wide" id="submit" type="submit">Додати витрату ♥</button>
+ </form>
+</dialog>
+
 <dialog id="dEdit" aria-labelledby="eT">
  <form class="card" id="eform" method="dialog" autocomplete="off" novalidate>
   <h2 id="eT">Редагувати</h2>
@@ -183,7 +189,6 @@
     <div><label class="f" for="ecur">Валюта</label><select class="in" id="ecur"></select></div>
     <div id="ecatBox"><label class="f" for="ecat">Категорія</label><select class="in" id="ecat"></select></div>
    </div>
-   <div id="epmBox"><label class="f" for="epm">Як платила</label><select class="in" id="epm"><option value="">Не вказано</option><option value="card">💳 Картка</option><option value="cash">💵 Готівка</option></select></div>
   </div>
   <div id="eFx" hidden>
    <label class="f" for="efa">Віддала</label>
@@ -191,6 +196,7 @@
    <label class="f" for="efb">Отримала</label>
    <div class="row2"><input class="in" id="efb" inputmode="decimal"><select class="in" id="efbc" aria-label="Валюта, яку отримала"></select></div>
   </div>
+   <div id="epmBox"><label class="f" for="epm" id="epmL">Як платила</label><select class="in" id="epm"><option value="">Не вказано</option><option value="card">💳 Картка</option><option value="cash">💵 Готівка</option></select></div>
   <label class="f" for="edate">Дата</label><input class="in" type="date" id="edate">
   <label class="f" for="enote">Нотатка</label><input class="in" id="enote" maxlength="80">
   <p class="err" id="eErr" aria-live="polite"></p>
@@ -216,9 +222,36 @@
    <div><label class="f" for="cemo">Значок</label><select class="in" id="cemo" style="font-size:20px"></select></div>
    <div><label class="f" for="ccolor">Колір</label><input class="in" type="color" id="ccolor" style="padding:4px;height:46px"></div>
   </div>
-  <div id="climBox"><label class="f" for="climit" id="climL">Ліміт на місяць</label><input class="in" id="climit" inputmode="decimal" placeholder="Без ліміту" aria-describedby="cErr"></div>
+  <div id="climBox"><label class="f" for="climit">Ліміт на місяць (необовʼязково)</label><div style="display:flex;gap:8px"><input class="in" id="climit" inputmode="decimal" placeholder="Без ліміту" aria-describedby="cErr"><select class="in" id="clcur" style="width:100px" aria-label="Валюта ліміту"></select></div><p class="note" style="margin-top:4px">Рахуються витрати лише в цій валюті.</p></div>
   <p class="err" id="cErr" aria-live="polite"></p>
   <div class="acts"><span><button type="button" class="ghost danger" id="cdel">Видалити</button><button type="button" class="ghost" id="carch">В архів</button></span><span><button type="button" class="ghost" id="ccancel">Скасувати</button><button class="btn" type="submit">Зберегти</button></span></div>
+ </form>
+</dialog>
+
+<dialog id="dMove" aria-labelledby="mT">
+ <form class="card" id="mform" method="dialog" autocomplete="off" novalidate>
+  <h2 id="mT">Картка ⇄ готівка</h2>
+  <div class="tabs" id="mdir" role="group" aria-label="Напрям"><button type="button" data-d="card">🏧 Зняла готівку</button><button type="button" data-d="cash">Поклала на картку</button></div>
+  <div class="amt"><input id="mamt" inputmode="decimal" placeholder="0" aria-label="Сума" aria-describedby="mErr"></div>
+  <div class="cur" id="mcur" role="group" aria-label="Валюта"></div>
+  <label class="f" for="mdate">Дата</label><input class="in" type="date" id="mdate">
+  <p class="note">Гроші просто переходять з картки в готівку або навпаки. До витрат і доходів це не рахується.</p>
+  <p class="err" id="mErr" aria-live="polite"></p>
+  <div class="acts"><span></span><span><button type="button" class="ghost" id="mcancel">Скасувати</button><button class="btn" type="submit">Записати</button></span></div>
+ </form>
+</dialog>
+
+<dialog id="dRule" aria-labelledby="rT">
+ <form class="card" id="rform" method="dialog" autocomplete="off" novalidate>
+  <h2 id="rT">Регулярний платіж</h2>
+  <label class="f" for="ramt">Сума</label><div class="amt"><input id="ramt" inputmode="decimal" aria-describedby="rErr"></div>
+  <div class="row2">
+   <div><label class="f" for="rday">День місяця</label><input class="in" id="rday" type="number" min="1" max="31" inputmode="numeric"></div>
+   <div><label class="f" for="rnote">Нотатка</label><input class="in" id="rnote" maxlength="80"></div>
+  </div>
+  <p class="note">Зміни діють для наступних записів. Уже додані лишаються як є.</p>
+  <p class="err" id="rErr" aria-live="polite"></p>
+  <div class="acts"><button type="button" class="ghost danger" id="rstop">Зупинити</button><span><button type="button" class="ghost" id="rcancel">Скасувати</button><button class="btn" type="submit">Зберегти</button></span></div>
  </form>
 </dialog>
 

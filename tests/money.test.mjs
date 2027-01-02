@@ -5,7 +5,7 @@ import { parseAmount, fmtMoney, fxRateText, migrateRecord, validateRecord, forec
 test('parseAmount accepts normal forms', () => {
   const ok = (s, v, o) => assert.deepEqual(parseAmount(s, o), { ok: true, v });
   ok('150', 15000); ok('35,5', 3550); ok('35.50', 3550); ok(' 1 200 ', 120000);
-  ok('1.234.567', 123456700); ok('1.234,50', 123450); ok('1,234.50', 123450); ok('1,234', 123400);
+  ok('1.234.567', 123456700); ok('1.234,50', 123450); ok('1,234.50', 123450); ok('1,234,567', 123456700);
   ok('-50', -5000, { allowNegative: true }); ok('−50', -5000, { allowNegative: true }); ok('0,1', 10);
 });
 
@@ -15,7 +15,7 @@ test('parseAmount rejects garbage instead of guessing', () => {
   assert.equal(parseAmount('').error, 'Введи суму');
   assert.equal(parseAmount('0').error, 'Сума має бути більша за 0');
   assert.equal(parseAmount('-5').error, 'Сума не може бути від’ємною');
-  assert.equal(parseAmount('1,234567').error, 'Не більше 2 знаків після коми');
+  for (const s of ['12,345', '0,500', '1.234', '1,234', '1,234567']) assert.match(parseAmount(s).error || '', /Не більше 2 знаків/, s);
 });
 
 test('currencies are summed separately, never together', () => {

@@ -5,14 +5,15 @@
 // always shown separately. An exchange record keeps its own two amounts.
 
 export const SCHEMA = 2;
-export const PAY = { card: 'Картка', cash: 'Готівка' }; // how an expense was paid
+export const PAY = { card: 'Картка', cash: 'Готівка' }; // card or cash: how it was paid / where the money is
 export const MAX_MINOR = 1e12; // 10 billion in major units
 
 // ---------- parsing ----------
 
 const RE_PLAIN = /^\d+(?:[.,]\d{1,2})?$/;          // 1234  1234,5  1234.50
-const RE_DOT_GROUPS = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/;   // 1.234.567,50
-const RE_COMMA_GROUPS = /^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/; // 1,234,567.50
+// Thousands groups only when there are two separators, so "12,345" is never read as 12 345.
+const RE_DOT_GROUPS = /^\d{1,3}(?:(?:\.\d{3}){2,}(?:,\d{1,2})?|(?:\.\d{3})+,\d{1,2})$/;   // 1.234.567  1.234,50
+const RE_COMMA_GROUPS = /^\d{1,3}(?:(?:,\d{3}){2,}(?:\.\d{1,2})?|(?:,\d{3})+\.\d{1,2})$/; // 1,234,567  1,234.50
 
 /**
  * Strictly parse a money amount typed by a person.
@@ -31,7 +32,7 @@ export function parseAmount(input, { allowNegative = false, allowZero = false } 
   if (RE_PLAIN.test(t)) normalized = t.replace(',', '.');
   else if (RE_DOT_GROUPS.test(t)) normalized = t.replace(/\./g, '').replace(',', '.');
   else if (RE_COMMA_GROUPS.test(t)) normalized = t.replace(/,/g, '');
-  else if (/^\d+[.,]\d{3,}$/.test(t)) return { ok: false, error: 'Не більше 2 знаків після коми' };
+  else if (/^\d+[.,]\d{3,}$/.test(t)) return { ok: false, error: 'Не більше 2 знаків після коми. Для тисяч пиши без розділювача: 12345' };
   else return { ok: false, error: 'Незрозуміла сума. Приклад: 150 або 35,50' };
   const [int, frac = ''] = normalized.split('.');
   const v = Number(int) * 100 + Number((frac + '00').slice(0, 2));
@@ -115,7 +116,7 @@ export function forecast(spent, largest, passed, days) {
 
 // ---------- migration & validation ----------
 
-const TYPES = ['exp', 'inc', 'fx', 'adj'];
+const TYPES = ['exp', 'inc', 'fx', 'adj', 'mv']; // mv: money moved between card and cash
 const toMinor = n => Math.round(Number(n) * 100);
 
 /** Bring any older record to schema 2. Returns a new object. */
@@ -145,13 +146,14 @@ export function validateRecord(x) {
   if (x.type === 'fx') {
     if (!Number.isSafeInteger(x.a) || x.a <= 0 || !Number.isSafeInteger(x.b) || x.b <= 0) return 'неправильна сума обміну';
     if (!code(x.ac) || !code(x.bc) || x.ac === x.bc) return 'неправильні валюти обміну';
-    return null;
+    return x.pm != null && !PAY[x.pm] ? 'невідомий спосіб оплати' : null;
   }
+  if (x.pm != null && !PAY[x.pm]) return 'невідомий спосіб оплати';
   if (!Number.isSafeInteger(x.v) || Math.abs(x.v) > MAX_MINOR) return 'неправильна сума';
   if (x.type !== 'adj' && x.v <= 0) return 'сума має бути більша за 0';
   if (!code(x.cur)) return 'неправильна валюта';
+  if (x.type === 'mv') return PAY[x.from] && PAY[x.to] && x.from !== x.to ? null : 'неправильний переказ';
   if (x.type !== 'adj' && (typeof x.cat !== 'string' || !x.cat)) return 'немає категорії';
-  if (x.pm != null && !PAY[x.pm]) return 'невідомий спосіб оплати';
   return null;
 }
 
