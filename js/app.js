@@ -162,6 +162,9 @@ function renderForm() {
   let sel = ftype === 'inc' ? icat : cat;
   if (!list.some(c => c.id === sel)) { sel = list[0]?.id; if (ftype === 'inc') icat = sel; else cat = sel; }
   $('chips').innerHTML = list.map(c => '<button type="button" class="chip" data-id="' + esc(c.id) + '" aria-pressed="' + (c.id === sel) + '"><i style="background:' + esc(c.color) + '40">' + esc(c.emo) + '</i>' + esc(c.name) + '</button>').join('');
+  const selCat = list.find(c => c.id === sel);
+  $('catRen').hidden = !selCat;
+  if (selCat) $('catRen').textContent = '✏️ Перейменувати «' + selCat.name + '»';
   $('pmL').textContent = ftype === 'inc' ? 'Куди надійшли' : ftype === 'fx' ? 'Картка чи готівка' : 'Як платила';
   $('addT').textContent = ftype === 'inc' ? 'Новий дохід' : ftype === 'fx' ? 'Обмін валют' : 'Нова витрата';
   for (const p of $('pm').children) p.setAttribute('aria-pressed', p.dataset.pm === fpm);
@@ -517,7 +520,7 @@ function renderSettings() {
   $('ncode').innerHTML = '<option value="">Обери валюту…</option>' + Object.keys(PRESET).filter(k => !curOf(k)).map(k => '<option value="' + k + '">' + esc(PRESET[k] + ' ' + k) + '</option>').join('');
   for (const b of $('ctabs').children) b.setAttribute('aria-pressed', b.dataset.k === ctab);
   const used = {}; for (const x of E) if (x.cat) used[x.cat] = (used[x.cat] || 0) + 1;
-  $('clist').innerHTML = S[ctab].map(c => '<button type="button" data-ce="' + esc(c.id) + '" class="' + (c.archived ? 'arch' : '') + '"><i style="background:' + esc(c.color) + '40">' + esc(c.emo) + '</i><span>' + esc(c.name) + (c.archived ? ' (архів)' : '') + '</span><small>' + (c.limit ? esc('ліміт ' + fm(c.limit, S.bcur) + ' · ') : '') + (used[c.id] || 0) + '</small></button>').join('');
+  $('clist').innerHTML = S[ctab].map(c => '<button type="button" data-ce="' + esc(c.id) + '" class="' + (c.archived ? 'arch' : '') + '"><i style="background:' + esc(c.color) + '40">' + esc(c.emo) + '</i><span>' + esc(c.name) + (c.archived ? ' (архів)' : '') + '</span><small>' + (c.limit ? esc('ліміт ' + fm(c.limit, c.lcur || S.bcur) + ' · ') : '') + (used[c.id] || 0) + '</small><span class="pen" aria-hidden="true">✏️</span></button>').join('');
   const last = +read(K_BACKUP) || 0;
   $('bkInfo').textContent = 'Записи зберігаються лише на цьому пристрої. Остання копія: ' + (last ? new Date(last).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }) : 'ще не було') + '.';
   $('howText').innerHTML = installHelp(false);
@@ -805,6 +808,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 $('fCur').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { fcur = b.dataset.c; renderForm(); } });
 $('fxAc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fxa = b.dataset.c; if (fxa === fxb) fxb = S.curs.find(c => c.code !== fxa)?.code || fxb; renderForm(); });
 $('fxBc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fxb = b.dataset.c; if (fxa === fxb) fxa = S.curs.find(c => c.code !== fxb)?.code || fxa; renderForm(); });
+$('catRen').addEventListener('click', () => { const id = ftype === 'inc' ? icat : cat; if (id) openCat(id, ftype === 'inc' ? 'icats' : 'cats'); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; if (ftype === 'inc') icat = b.dataset.id; else cat = b.dataset.id; renderForm(); });
 for (const id of ['fxA', 'fxB']) $(id).addEventListener('input', () => { renderFormNote(); $('fxErr').textContent = ''; $(id).setAttribute('aria-invalid', 'false'); });
 $('amount').addEventListener('input', () => setErr('amount', 'amtErr', ''));

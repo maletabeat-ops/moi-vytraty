@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION when files change so phones drop the old cache.
-const VERSION = 'vytraty-v9';
+const VERSION = 'vytraty-v10';
 const FILES = ['./', './index.html', './css/app.css', './js/app.js', './js/money.js', './js/store.js', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const TIMEOUT = 3000; // on a weak connection, open from cache after 3 s

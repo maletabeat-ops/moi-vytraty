@@ -169,7 +169,7 @@ input.in:focus,select.in:focus{outline:none;border-color:var(--pink)}
 .x{width:44px;height:44px;border:0;border-radius:12px;background:var(--soft);color:var(--mut);font-size:20px}
 .x:disabled{opacity:.35;cursor:default}
 .clist{display:grid;gap:6px}
-.clist button{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;border:0;background:var(--soft);border-radius:16px;padding:8px 12px;text-align:start;min-height:52px;color:inherit}
+.clist button{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:10px;align-items:center;border:0;background:var(--soft);border-radius:16px;padding:8px 12px;text-align:start;min-height:52px;color:inherit}
 .clist button i{font-style:normal;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px}
 .clist button small{color:var(--mut);font-weight:700}
 .clist button.arch{opacity:.6}
@@ -311,3 +311,6 @@ button.rule{width:100%;border:0;border-bottom:1px solid var(--line);background:t
 /* the real date field lies invisibly over the button, so a tap opens the phone's own calendar */
 .days .pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;cursor:pointer;font-size:16px}
 @media (max-width:420px){.days #dayPickBox{grid-column:1/-1}}
+
+.linkb{border:0;background:transparent;color:var(--berry);font-weight:800;font-size:14px;padding:6px 2px;margin-top:2px;text-decoration:underline;text-underline-offset:3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clist .pen{font-size:14px;opacity:.7}
