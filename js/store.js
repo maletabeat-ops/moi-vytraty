@@ -28,7 +28,7 @@ function cleanCat(c, i) {
   if (!c || typeof c !== 'object') return null;
   const o = {
     id: typeof c.id === 'string' && c.id ? c.id.slice(0, 40) : 'c' + i,
-    name: String(c.name ?? 'Категорія').slice(0, 30) || 'Категорія',
+    name: String(c.name ?? 'Категорія').slice(0, 60) || 'Категорія',
     emo: String(c.emo ?? '✨').slice(0, 8) || '✨',
     color: okColor(c.color) ? c.color : '#a0a0c0'
   };

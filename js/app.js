@@ -697,7 +697,7 @@ $('cform').addEventListener('submit', e => {
   if ($('climit').value.trim()) { const p = parseAmount($('climit').value); if (!p.ok) { $('cErr').textContent = 'Ліміт: ' + p.error; return; } limit = p.v; }
   const { id, key, fresh } = catEdit, emo = $('cemo').value, color = $('ccolor').value, lcur = $('clcur').value;
   closeDlg($('dCat'));
-  mutate(() => { if (fresh && !S[key].some(x => x.id === id)) S[key].push({ id }); const c = S[key].find(x => x.id === id); if (c) { Object.assign(c, { name: name.slice(0, 30), emo, color }); if (limit && key === 'cats') { c.limit = limit; c.lcur = lcur; } else { delete c.limit; delete c.lcur; } } return { settings: true }; }, fresh ? 'Додано категорію «' + name.slice(0, 30) + '»' : 'Категорію збережено');
+  mutate(() => { if (fresh && !S[key].some(x => x.id === id)) S[key].push({ id }); const c = S[key].find(x => x.id === id); if (c) { Object.assign(c, { name: name.slice(0, 60), emo, color }); if (limit && key === 'cats') { c.limit = limit; c.lcur = lcur; } else { delete c.limit; delete c.lcur; } } return { settings: true }; }, fresh ? 'Додано категорію «' + name.slice(0, 60) + '»' : 'Категорію збережено');
   // made from the add form: pick it right away
   if (fresh && $('dAdd').open) { if (key === 'icats') icat = id; else cat = id; renderForm(); }
 });
