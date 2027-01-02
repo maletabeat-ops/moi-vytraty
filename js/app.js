@@ -105,6 +105,11 @@ function renderHeader() {
   $('cmp').textContent = compareText(C, sumByCur(X.filter(past)));
   $('hInc').textContent = moneyLine(sumByCur(I), { compact: true, sep: '\n' });
   $('hInc').title = moneyLine(sumByCur(I));
+  // earned minus spent, per currency; a minus means more was spent than earned
+  const net = sumByCur(I); for (const [k, v] of spent) net.set(k, (net.get(k) || 0) - v);
+  const nk = orderCurs([...net.keys()], S.curs).filter(k => S.disp === 'ALL' || k === S.disp);
+  $('hLeft').innerHTML = nk.length ? nk.map(k => '<span class="' + (net.get(k) < 0 ? 'minus' : '') + '">' + esc(net.get(k) ? fm(net.get(k), k, { compact: true, sign: true }) : fm(0, k)) + '</span>').join('\n') : '—';
+  $('hLeft').title = nk.map(k => fm(net.get(k), k, { sign: true })).join(' · ');
   // what is left of the budget per remaining day (today included)
   const showBudget = isMonth() && S.budget > 0 && (S.disp === 'ALL' || S.disp === S.bcur);
   const daysLeft = daysIn(view.y, view.m) - now.getDate() + 1;

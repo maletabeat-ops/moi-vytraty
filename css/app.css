@@ -316,3 +316,6 @@ button.rule{width:100%;border:0;border-bottom:1px solid var(--line);background:t
 .clist .pen{font-size:14px;opacity:.7}
 .chip.add{border-style:dashed;color:var(--berry);background:transparent}
 .chip.add i{background:var(--soft);font-style:normal;font-weight:800}
+/* "Залишилось": a minus stands out in the header */
+.pill .minus{color:#ffe066}
+@media (max-width:600px){.trio .pill:nth-child(3){grid-column:1/-1}}
