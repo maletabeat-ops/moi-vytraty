@@ -155,6 +155,7 @@
    <form class="card" id="form" autocomplete="off" novalidate>
   <div class="dh"><h2 id="addT">Новий запис</h2><button type="button" class="x" id="addClose" aria-label="Закрити">×</button></div>
   <div class="tabs" id="tabs" role="tablist" aria-label="Тип запису"><button type="button" role="tab" data-t="exp">Витрата</button><button type="button" role="tab" data-t="inc">Дохід</button><button type="button" role="tab" data-t="fx">Обмін</button></div>
+  <div class="days" id="days" role="group" aria-label="За який день"><button type="button" data-day="0">Сьогодні</button><button type="button" data-day="1">Вчора</button><button type="button" data-day="2">Позавчора</button><label class="pick" data-day="pick" id="dayPickBox"><span id="dayPick">📅 Інший день</span><input type="date" id="date" aria-label="Інший день"></label></div>
   <div id="fMain">
    <div class="amt"><input id="amount" inputmode="decimal" placeholder="0" aria-label="Сума" aria-describedby="amtErr" enterkeyhint="done"></div>
    <p class="err" id="amtErr" aria-live="polite"></p>
@@ -169,10 +170,7 @@
    <p class="err" id="fxErr" aria-live="polite"></p>
   </div>
   <div id="pmBox"><div class="f" id="pmL">Як платила</div><div class="pm" id="pm" role="group" aria-labelledby="pmL"><button type="button" data-pm="card">💳 Картка</button><button type="button" data-pm="cash">💵 Готівка</button></div></div>
-  <div class="row2">
-   <div><label class="f" for="date">Дата</label><input class="in" type="date" id="date"></div>
-   <div><label class="f" for="note">Нотатка</label><input class="in" id="note" maxlength="80"></div>
-  </div>
+  <label class="f" for="note">Нотатка</label><input class="in" id="note" maxlength="80">
   <p class="note" id="formNote"></p>
   <button class="btn wide" id="submit" type="submit">Додати витрату ♥</button>
  </form>

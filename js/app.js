@@ -170,7 +170,24 @@ function renderForm() {
   b.textContent = ftype === 'inc' ? 'Додати дохід ♥' : ftype === 'fx' ? 'Записати обмін ⇄' : 'Додати витрату ♥';
   $('note').placeholder = ftype === 'inc' ? 'Напр., зарплата за грудень' : ftype === 'fx' ? 'Напр., обмінник на вокзалі' : 'Напр., кава з подругою';
   renderFormNote();
+  renderDays();
 }
+/** "вчора", "позавчора", "14 січня" — how far the chosen day is from today. */
+function dayWord(date) {
+  const d = Math.round((new Date(ymd(now) + 'T12:00') - new Date(date + 'T12:00')) / 864e5);
+  if (d === 0) return 'сьогодні';
+  if (d === 1) return 'вчора';
+  if (d === 2) return 'позавчора';
+  return new Date(date + 'T12:00').toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', ...(date.slice(0, 4) !== String(now.getFullYear()) ? { year: 'numeric' } : {}) }).replace(/ р\.$/, '');
+}
+function renderDays() {
+  const v = $('date').value, w = isValidDate(v) ? dayWord(v) : '';
+  const n = { 'сьогодні': '0', 'вчора': '1', 'позавчора': '2' }[w];
+  for (const b of $('days').children) b.classList.toggle('on', n ? b.dataset.day === n : b.dataset.day === 'pick' && !!w);
+  for (const b of $('days').querySelectorAll('button')) b.setAttribute('aria-pressed', b.classList.contains('on'));
+  $('dayPick').textContent = '📅 ' + (w && !n ? w : 'Інший день');
+}
+const dayTag = date => { const w = dayWord(date); return w === 'сьогодні' ? '' : ' · ' + w; };
 function renderFormNote() {
   let t = '';
   if (ftype === 'fx') {
@@ -197,7 +214,7 @@ $('form').addEventListener('submit', async e => {
     if (fxa === fxb) { setErr(null, 'fxErr', 'Обери дві різні валюти'); return; }
     setErr('fxA', 'fxErr', ''); setErr('fxB', 'fxErr', '');
     const x = { id: rid(), type: 'fx', a: a.v, ac: fxa, b: b.v, bc: fxb, pm, date, note, ts, s: SCHEMA };
-    mutate(() => { E.push(x); S.lastPm = { ...S.lastPm, fx: pm }; return { put: [x], settings: true }; }, 'Обмін: −' + fm(a.v, fxa, { exact: true }) + ' → +' + fm(b.v, fxb, { exact: true }));
+    mutate(() => { E.push(x); S.lastPm = { ...S.lastPm, fx: pm }; return { put: [x], settings: true }; }, 'Обмін: −' + fm(a.v, fxa, { exact: true }) + ' → +' + fm(b.v, fxb, { exact: true }) + dayTag(date));
     // the record is in memory even if saving failed, so the form is cleared either way (no double entry)
     $('fxA').value = ''; $('fxB').value = ''; afterAdd(date, x);
     return;
@@ -239,7 +256,7 @@ $('form').addEventListener('submit', async e => {
       }
     }
     return { put, settings: true };
-  }, (inc ? 'Дохід +' : 'Додано ') + fm(p.v, cur, { exact: true }) + (extra ? ' і ще ' + extra + ' за пропущені місяці' : rule ? ' · щомісяця' : ''));
+  }, (inc ? 'Дохід +' : 'Додано ') + fm(p.v, cur, { exact: true }) + dayTag(date) + (extra ? ' і ще ' + extra + ' за пропущені місяці' : rule ? ' · щомісяця' : ''));
   $('amount').value = ''; $('repeat').checked = false; hearts(inc ? '✿' : '♥');
   afterAdd(date, x);
 });
@@ -791,6 +808,13 @@ $('fxBc').addEventListener('click', e => { const b = e.target.closest('button');
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; if (ftype === 'inc') icat = b.dataset.id; else cat = b.dataset.id; renderForm(); });
 for (const id of ['fxA', 'fxB']) $(id).addEventListener('input', () => { renderFormNote(); $('fxErr').textContent = ''; $(id).setAttribute('aria-invalid', 'false'); });
 $('amount').addEventListener('input', () => setErr('amount', 'amtErr', ''));
+$('days').addEventListener('click', e => {
+  const b = e.target.closest('button[data-day]'); if (!b) return;
+  const d = new Date(now); d.setDate(d.getDate() - +b.dataset.day);
+  $('date').value = ymd(d); renderDays();
+});
+$('date').addEventListener('change', renderDays);
+$('date').addEventListener('click', () => { try { $('date').showPicker(); } catch { /* the phone opens its own picker */ } });
 $('q').addEventListener('input', () => { shown = 200; renderList(); });
 $('filt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { lf = b.dataset.f; shown = 200; renderList(); } });
 $('list').addEventListener('click', e => { if (e.target.id === 'more') { shown += 200; renderList(); return; } if (e.target.id === 'addFirst') { openAdd(); return; } const b = e.target.closest('.item'); if (b) openEdit(b.dataset.id); });
@@ -1017,7 +1041,7 @@ runRecurring();
 renderAll();
 if (!boot.error) { unsaved = !saveLocal(S, E); $('warn').hidden = !unsaved; }   // also writes migrated data in the new format
 else $('warn').hidden = false;
-if (!inClaude && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!inClaude && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!inClaude) navigator.storage?.persist?.().catch(() => {});
 
 // Inside claude.ai the same page can sync through the person's account.
