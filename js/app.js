@@ -137,7 +137,7 @@ function compareText(C, spent) {
     const { d } = parts[0];
     return d < 0 ? 'На ' + -d + '% менше, ніж ' + when + ' ♥' : d > 0 ? 'На ' + d + '% більше, ніж ' + when : 'Так само, як ' + when;
   }
-  return 'Порівняно ' + when + ': ' + parts.map(p => sym(p.c) + ' ' + (p.d > 0 ? '+' : p.d < 0 ? '−' : '') + Math.abs(p.d) + '%').join(', ');
+  return 'Порівняно ' + when + ': ' + parts.map(p => sym(p.c) + ' ' + (p.d > 0 ? '+' + p.d + '%' : p.d < 0 ? '−' + -p.d + '%' : 'без змін')).join(', ');
 }
 
 // ---------- form ----------

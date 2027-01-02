@@ -240,3 +240,18 @@ dialog .card{margin:0;max-height:calc(100dvh - 40px);overflow:auto}
 .pill b,.facts b{white-space:pre-line;overflow:hidden;text-overflow:clip;line-height:1.25}
 .pill b{font-size:clamp(14px,3.9vw,21px)}
 .facts b{font-size:17px}
+
+/* fixes: cards overlap the header as designed (.wrap used to cancel the margin) */
+main.wrap{margin-top:-60px}
+.cmp:empty{display:none}
+.totals{margin-bottom:14px}
+/* filters scroll sideways instead of wrapping onto a second row */
+.filt{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.filt::-webkit-scrollbar{display:none}
+.filt button{flex:none}
+@media (max-width:374px){
+ .tabbar{grid-template-columns:1fr 1fr 52px 1fr 1fr;padding:5px}
+ .tabbar button{font-size:10.5px;letter-spacing:-.2px}
+ .tabbar .plus{width:50px;height:50px;min-height:50px}
+ .trio .pill:last-child:nth-child(3){grid-column:1/-1}
+}
